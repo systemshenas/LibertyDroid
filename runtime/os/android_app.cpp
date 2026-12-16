@@ -130,6 +130,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_gta4port_MainActivity_nativeStart(JNI
             setenv(pair.substr(0, equals).c_str(), pair.substr(equals + 1).c_str(), 1);
         start = end + 1;
     }
+    if (const char* vga = getenv("GTA4_VGA"); vga && std::string(vga) == "1")
+        setenv("GTA4_RES", "640x480", 1);
     // The launcher's graphics choices that have no files/ switch (reflection intervals and
     // antialiasing, os/launcher_ui.cpp) go after the defaults above, so they win; a
     // GTA4_NATIVE_CVARS in the options replaces the defaults and still gets them.

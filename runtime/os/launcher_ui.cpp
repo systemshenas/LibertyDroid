@@ -141,6 +141,8 @@ namespace
         int size = 1;                // Pequeño, Normal, Grande
         int vibration = 0;           // On, Off
         int bgPause = 0;             // On, Off
+        int renderMode = 0; // 0: original fit, 1: VGA
+        int frameCap = 0;   // independent of the FPS overlay
         int fps = 1;                 // Off, Simple (the rate), Detallado (frame times, CPU, memory, battery)
         int language = 0;            // Automático (the phone's), then kLanguages
         bool welcomeShown = false;   // Importa tu ISO was shown (it shows once)
@@ -568,6 +570,7 @@ namespace
                             "size={}\nvibration={}\nbg_pause={}\nfps={}\nlang={}\nwelcome_shown={}\n",
             int(c.customEdited), c.driver, c.autoBackup, c.lastBackupDay, c.touch, c.opacity, c.size, c.vibration,
             c.bgPause, c.fps, c.language == 0 ? "auto" : kLanguages[c.language - 1].code, int(c.welcomeShown));
+        text += fmt::format("render_mode={}\nframe_cap_index={}\n", c.renderMode, c.frameCap);
         if (!WriteText(ConfigPath(), text))
             LOGFN_WARNING("launcher: {} could not be written", ConfigPath().string());
     }
@@ -622,6 +625,8 @@ namespace
             else if (key == "size") number(c.size, 3);
             else if (key == "vibration") number(c.vibration, 2);
             else if (key == "bg_pause") number(c.bgPause, 2);
+            else if (key == "render_mode") number(c.renderMode, 2);
+            else if (key == "frame_cap_index") number(c.frameCap, 4);
             else if (key == "fps") number(c.fps, 3);
             else if (key == "welcome_shown") c.welcomeShown = value == "1";
             else if (key == "lang")
@@ -991,10 +996,15 @@ namespace
         static const char* const scale[] = {"0.85", "1", "1.2"};
         static const int touch[] = {2, 1, 0};
         const Config& c = g.config;
-        return fmt::format("GTA4_LANGUAGE={} GTA4_FPS={} GTA4_TOUCH={} GTA4_TOUCH_ALPHA={} GTA4_TOUCH_SCALE={} "
-                           "GTA4_TOUCH_HAPTIC={} GTA4_LAUNCHER_CVARS=gta4_native_water_reflection_interval={},"
+        static constexpr int caps[] = {30, 40, 45, 60};
+        const bool custom = c.preset == kCustom;
+        const int cap = custom ? caps[c.frameCap] : 30;
+        const bool vga = custom && c.renderMode == 1;
+        return fmt::format("GTA4_VGA={} GTA4_SURFACE_FPS={} GTA4_LANGUAGE={} GTA4_FPS={} GTA4_TOUCH={} GTA4_TOUCH_ALPHA={} GTA4_TOUCH_SCALE={} "
+                           "GTA4_TOUCH_HAPTIC={} GTA4_LAUNCHER_CVARS=gta4_frame_limit={},{}gta4_native_water_reflection_interval={},"
                            "gta4_native_environment_reflection_interval={},gta4_reflection_aa={}",
-            kLanguages[g.ui].id, c.fps, touch[c.touch], alpha[c.opacity], scale[c.size], c.vibration == 0 ? 1 : 0,
+            int(vga), cap == 45 ? 90 : 120, kLanguages[g.ui].id, c.fps, touch[c.touch], alpha[c.opacity], scale[c.size], c.vibration == 0 ? 1 : 0,
+            cap, vga ? "resolution=640x480,gta4_aspect_ratio=4:3," : "",
             water[v[kReflections]], environment[v[kReflections]], antialiasing[v[kReflectionAa]]);
     }
 
@@ -1636,8 +1646,8 @@ namespace
             return;
         g.customY = grid.y;
         Section(grid, "Ajustes");
-        LockedCard(grid, "Resolución", "1280×575");
-        LockedCard(grid, "FPS", "30");
+        SettingCard(grid, "##renderMode", "Resolución", {"Auto", "640×480"}, g.config.renderMode);
+        SettingCard(grid, "##frameCap", "FPS", {"30", "40", "45", "60"}, g.config.frameCap);
         for (int i = 0; i < kGfxCount; ++i)
         {
             ImGui::PushID(i);

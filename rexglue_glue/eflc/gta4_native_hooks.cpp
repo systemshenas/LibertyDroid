@@ -2853,9 +2853,16 @@ NativeResolutionOverride GetNativeResolutionOverride(uint32_t requested_width,
   // dimensions uniformly before fitting, avoiding independent 4095px clamps.
   const auto [drawable_width, drawable_height] = LandscapeDrawableSize();
   const gta4::aspect::Extent drawable{drawable_width, drawable_height};
-  const auto selected = gta4::aspect::resolution::Select(
+  auto selected = gta4::aspect::resolution::Select(
       gta4::aspect::resolution::Limit({result.display_width, result.display_height}, 0x0FFF),
       REXCVAR_GET(gta4_aspect_ratio), drawable);
+#if REX_PLATFORM_ANDROID
+  // The early video globals and later deferred targets must agree, even before
+  // the renderer has parsed the launcher CVars.
+  if (const char* vga = getenv("GTA4_VGA"); vga && std::string_view(vga) == "1") {
+    selected = {640, 480};
+  }
+#endif
   result.display_width = result.width = selected.width;
   result.display_height = result.height = selected.height;
   if (const uint32_t cap = REXCVAR_GET(gta4_output_height_cap);
