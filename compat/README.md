@@ -1,4 +1,5 @@
-# LibertyDroid Custom 1.0.1-test
+# LibertyDroid Custom 1.0.2-test
+X9a Stable is a test preset (640x480, 30 fps, fixed 550 m view and 60% detail, 15% population, shadows and reflection AA off, low reflections, lighting reuse off). Select Manual for the old controls. Existing overrides are backed up and restored at next launch. Run the host-side profile test with JDK 17+ using javac -d out/test compat/StableProfile.java compat/tests/StableProfileTest.java and java -ea -cp out/test com.gta4port.StableProfileTest. No hardware stability claim.
 This alternate Android build uses the original v1.0.0 native libraries. The original Graphics screen is unchanged. Play opens an Android dialog with saved display settings. The app ID differs from upstream, so import your own supported disc in this app. No data migration. No game files or signing material are committed here.
 
 Experimental: the bridge relies on the exported ReXGlue settings of this exact release. It writes them before nativeStart. VGA also supplies 4:3 display bounds at startup. 40 and 45 use software pacing. A failure to resolve settings offers a fallback to defaults. Device testing is pending.

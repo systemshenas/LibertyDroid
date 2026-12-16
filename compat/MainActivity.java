@@ -115,6 +115,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         instance = this;
+        try {
+            StableProfile.restore(getExternalFilesDir(null));
+        } catch (IOException e) {
+            android.util.Log.e("gta4", "Profile restore failed", e);
+            android.widget.Toast.makeText(this, "Cannot restore display settings. Check storage.", android.widget.Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         loadGameLibrary();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // Ask the display for its game mode: no picture post-processing (motion smoothing, image
@@ -280,6 +288,14 @@ public class MainActivity extends Activity {
         body.setBackgroundColor(Color.rgb(38,22,29));
         android.widget.RadioGroup sizeRow = choices(new String[]{"Auto","640×480 (4:3)"},pref.getBoolean("vga",true)?1:0);
         android.widget.RadioGroup rateRow = choices(new String[]{"30","40","45","60"},index);
+        android.widget.RadioGroup profile = choices(new String[]{"X9a Stable", "Manual"}, pref.getBoolean("stable",true)?0:1);
+        body.addView(profile);
+        TextView summary = new TextView(this);
+        summary.setText("640×480  ·  30 FPS  ·  550 m  ·  60% detail  ·  15% population");
+        summary.setTextColor(Color.WHITE);
+        summary.setTextSize(14);
+        summary.setPadding(0,pad/2,0,pad/2);
+        body.addView(summary);
         TextView label = new TextView(this);
         label.setText("Resolution");
         label.setTextColor(Color.rgb(255,154,144));
@@ -290,15 +306,36 @@ public class MainActivity extends Activity {
         rate.setTextColor(label.getCurrentTextColor());
         body.addView(rate);
         body.addView(rateRow);
+        android.widget.RadioGroup.OnCheckedChangeListener updateProfile = (group, id) -> {
+            boolean fixed = id == group.getChildAt(0).getId();
+            summary.setVisibility(fixed ? View.VISIBLE : View.GONE);
+            for (View view : new View[]{label, sizeRow, rate, rateRow})
+                view.setVisibility(fixed ? View.GONE : View.VISIBLE);
+        };
+        profile.setOnCheckedChangeListener(updateProfile);
+        updateProfile.onCheckedChanged(profile,profile.getCheckedRadioButtonId());
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(body);
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
             .setTitle("LibertyDroid Custom").setView(scroll).setCancelable(false)
             .setNegativeButton("Exit", (d,b) -> finish())
             .setPositiveButton("Play", (d,b) -> {
-                boolean vga = sizeRow.getChildAt(1).getId()==sizeRow.getCheckedRadioButtonId();
-                int cap = caps[rateRow.indexOfChild(rateRow.findViewById(rateRow.getCheckedRadioButtonId()))];
-                pref.edit().putBoolean("vga",vga).putInt("fps",cap).apply();
+                boolean stable = profile.getCheckedRadioButtonId()==profile.getChildAt(0).getId();
+                boolean vga = stable || sizeRow.getChildAt(1).getId()==sizeRow.getCheckedRadioButtonId();
+                int cap = stable ? 30 : caps[rateRow.indexOfChild(rateRow.findViewById(rateRow.getCheckedRadioButtonId()))];
+                android.content.SharedPreferences.Editor save = pref.edit().putBoolean("stable",stable);
+                if (!stable) save.putBoolean("vga",vga).putInt("fps",cap);
+                save.apply();
+                if (stable) {
+                    try {
+                        StableProfile.enable(getExternalFilesDir(null));
+                    } catch (IOException e) {
+                        android.util.Log.e("gta4", "Profile setup failed", e);
+                        new android.app.AlertDialog.Builder(this).setMessage("Check free storage or select Manual.")
+                            .setCancelable(false).setPositiveButton("Back",(a,b2)->displayOptions(options)).show();
+                        return;
+                    }
+                }
                 int result;
                 try {
                     System.loadLibrary("display");
@@ -309,12 +346,12 @@ public class MainActivity extends Activity {
                 }
                 if (result != 0) {
                     new android.app.AlertDialog.Builder(this).setMessage("Display settings unavailable ("+result+").")
-                        .setCancelable(false).setPositiveButton("Play with defaults",(a,b2)->startGame(options))
+                        .setCancelable(false)
                         .setNegativeButton("Exit",(a,b2)->finish()).show();
                     return;
                 }
                 android.util.Log.i("gta4","Custom display: VGA="+vga+" cap="+cap);
-                startGame(options+" GTA4_SURFACE_FPS="+(cap==45?90:120)
+                startGame(options+(stable ? StableProfile.options : "")+" GTA4_SURFACE_FPS="+(cap==45?90:120)
                     +(vga?" GTA4_VGA=1 GTA4_RES=640x480 GTA4_DISPLAY_SIZE=640x480":""));
             }).create();
         dialog.show();
