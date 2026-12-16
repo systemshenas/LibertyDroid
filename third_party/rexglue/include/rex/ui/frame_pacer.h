@@ -51,6 +51,13 @@ class FramePacer {
   // 0.19 ms per frame against the panel's 3 refreshes (49.81 ms) and every ~4 s one frame waited a
   // 4th refresh. With it the period is a whole number of real refreshes.
   void SetRefresh(uint64_t ns) noexcept {
+    // A 45 fps cap should not round to 60 on 60 Hz or 40 on 120 Hz.
+    // Use software pacing for non-integral refresh ratios in this mode.
+    if (fps_ == 45 && ns && ns <= kSecond / 10) {
+      const auto target = kSecond / 45;
+      const auto aligned = ((target + ns / 2) / ns) * ns;
+      if (std::max(target, aligned) - std::min(target, aligned) > target / 100) ns = 0;
+    }
     if (ns && (ns < kSecond / 1000 || ns > kSecond / 10)) ns = 0;
     if (!ns != !refresh_ns_) Reset();
     refresh_ns_ = ns;

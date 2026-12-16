@@ -34,9 +34,9 @@ REXCVAR_DEFINE_STRING(gta4_present_mode, "vsync", "GTA IV/Graphics/Display",
 // below. Below the cap frames reach the panel after 2, 3 or 4 refreshes and driving judders; 20
 // (files/frame_limit) keeps every frame at 3 refreshes when 30 is out of reach.
 REXCVAR_DEFINE_UINT32(gta4_frame_limit, REX_PLATFORM_ANDROID ? 30 : 60, "GTA IV/Graphics/Display",
-                      "Maximum game and host presentation rate: 0 is unlocked; caps are 20, 30, 40, "
+                      "Maximum game and host presentation rate: 0 is unlocked; caps are 20, 30, 40, 45, "
                       "60, and 120 FPS")
-    .allowed({"0", "20", "30", "40", "60", "120"});
+    .allowed({"0", "20", "30", "40", "45", "60", "120"});
 REXCVAR_DEFINE_STRING(gta4_native_hdr_mode, "off", "GTA IV/Graphics/HDR",
                       "HDR output: off, scRGB, or Auto HDR")
     .allowed({"off", "scrgb", "auto_hdr"});

@@ -685,7 +685,25 @@ public class MainActivity extends Activity {
         final int screenWidth = Math.max(screen.x, screen.y);
         final int screenHeight = Math.min(screen.x, screen.y);
         final float surfaceScale = optionFloat(options, "GTA4_SURFACE_SCALE", 0);
-        if (surfaceScale > 0 && surfaceScale < 1) {
+        if (optionFloat(options, "GTA4_VGA", 0) == 1) {
+            surface.getHolder().setFixedSize(640, 480);
+            root.setBackgroundColor(Color.BLACK);
+            // Fit the game layer inside the available area. Touch controls stay full screen.
+            root.addOnLayoutChangeListener((view, left, top, right, bottom, ol, ot, or, ob) -> {
+                int unit = Math.min((right - left) / 4, (bottom - top) / 3);
+                if (unit <= 0) return;
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) surface.getLayoutParams();
+                if (lp.width != unit * 4 || lp.height != unit * 3 || lp.gravity != android.view.Gravity.CENTER) {
+                    lp.width = unit * 4;
+                    lp.height = unit * 3;
+                    lp.gravity = android.view.Gravity.CENTER;
+                    surface.setLayoutParams(lp);
+                }
+            });
+            int initialUnit = Math.min(screenWidth / 4, screenHeight / 3);
+            surface.setLayoutParams(new FrameLayout.LayoutParams(
+                    initialUnit * 4, initialUnit * 3, android.view.Gravity.CENTER));
+        } else if (surfaceScale > 0 && surfaceScale < 1) {
             surface.getHolder().setFixedSize(Math.round(screenWidth * surfaceScale),
                     Math.round(screenHeight * surfaceScale));
         } else if (surfaceScale == 0) {
